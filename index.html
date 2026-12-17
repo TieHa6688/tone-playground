@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>聲調遊樂場 Tone Playground</title>
+<meta name="description" content="用畫的、用聽的，玩懂華語四聲。Draw and listen your way through the four tones of Mandarin.">
+<style>
+  :root{
+    --paper:#f5edd6;
+    --paper2:#eee2c4;
+    --card:#fdf8e8;
+    --ink:#2b2620;
+    --ink-soft:#655a48;
+    --pencil:#4a443c;
+    --red:#b3372a;
+    --red-dark:#8c281c;
+    --red-pen:#c0392b;
+    --green:#3f6b4f;
+    --blue-ink:#33526b;
+    --line:#c9b98f;
+    --grid:rgba(179,55,42,.13);
+    --kai:"DFKai-SB","BiauKai","KaiTi","Kaiti TC","Noto Serif TC",serif;
+    --serif:"Noto Serif TC","Songti TC","PMingLiU","SimSun",serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);font-family:var(--serif);line-height:1.75;
+    background:
+      /* 紙上的淡淡水漬與折痕 */
+      radial-gradient(ellipse 420px 200px at 88% 6%,rgba(190,160,90,.16),transparent 70%),
+      radial-gradient(ellipse 300px 160px at 4% 62%,rgba(190,160,90,.13),transparent 70%),
+      linear-gradient(100deg,transparent 49.7%,rgba(120,100,60,.07) 50%,transparent 50.4%),
+      /* 習字簿紅格線 */
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+      var(--paper);
+    background-size:auto,auto,auto,34px 34px,34px 34px,auto;
+  }
+  /* 紙紋噪點：SVG 紊流產生的顆粒，蓋在整頁上（不擋點擊） */
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.5;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.25 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .en{font-family:Georgia,"Times New Roman",serif;color:var(--ink-soft)}
+  .wrap{max-width:980px;margin:0 auto;padding:0 18px 70px;position:relative}
+  /* 左邊紅邊線＋打洞孔，像一本真的作業簿 */
+  .wrap::before{content:"";position:absolute;top:0;bottom:0;left:8px;width:2px;background:rgba(179,55,42,.5)}
+  .holes{position:absolute;top:0;bottom:0;left:-14px;width:22px;pointer-events:none;
+    background-image:radial-gradient(circle 8px at 11px 90px,#e7dcbd 7px,rgba(120,100,60,.45) 8px,transparent 9px);
+    background-size:22px 340px;background-repeat:repeat-y}
+  @media(max-width:720px){.wrap::before,.holes{display:none}.wrap{padding:0 12px 60px}}
+
+  /* ---------- 頁首 ---------- */
+  header{padding:40px 10px 4px;text-align:center;position:relative}
+  .side-note{position:absolute;top:46px;right:0;writing-mode:vertical-rl;
+    letter-spacing:.35em;font-size:15px;color:var(--ink-soft);font-family:var(--kai)}
+  .side-note.left{right:auto;left:18px}
+  @media(max-width:780px){.side-note{display:none}}
+  .kicker{letter-spacing:.55em;font-size:14px;color:var(--red);margin:0 0 4px;font-family:var(--kai)}
+  h1{font-family:var(--kai);font-size:clamp(42px,9.5vw,72px);margin:0;letter-spacing:.1em;font-weight:900;line-height:1.18;
+    text-shadow:0 0 1.5px rgba(43,38,32,.55),1px 1px 0 rgba(43,38,32,.14)}
+  h1 .en-title{display:block;font-family:Georgia,serif;font-size:clamp(16px,3.4vw,23px);
+    letter-spacing:.3em;font-weight:normal;margin-top:8px;color:var(--blue-ink);text-shadow:none}
+  .lede{max-width:660px;margin:16px auto 4px;font-size:18px}
+  .lede .en{display:block;font-size:15.5px;margin-top:6px}
+  /* 老師紅筆批註 */
+  .red-note{font-family:var(--kai);color:var(--red-pen);font-size:16.5px;transform:rotate(-2deg);
+    display:inline-block;text-shadow:0 0 1px rgba(192,57,43,.4)}
+  .red-note .en{color:var(--red-pen);font-size:13.5px}
+
+  /* 開場勾子：買還是賣？ */
+  .hook{max-width:640px;margin:24px auto 4px;border:2.5px solid var(--ink);background:var(--card);
+    padding:16px 20px 18px;transform:rotate(-.4deg);box-shadow:5px 5px 0 rgba(43,38,32,.85);position:relative}
+  .hook::before{content:"";position:absolute;top:-13px;left:50%;transform:translateX(-50%) rotate(-2deg);
+    width:110px;height:24px;background:rgba(233,220,170,.75);border-left:1px dashed rgba(120,100,60,.4);
+    border-right:1px dashed rgba(120,100,60,.4)}
+  .hook p{margin:4px 0 10px;font-size:17.5px}
+  .hook .en{font-size:14.5px}
+  .hook-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .hook .reveal{min-height:30px;margin-top:10px;font-size:16.5px}
+  .hook .reveal .en{display:block;font-size:14px}
+
+  /* 本日功課：進程印章收集 */
+  .homework{max-width:720px;margin:26px auto 0;border:2px dashed var(--ink-soft);
+    background:rgba(253,248,232,.65);padding:12px 18px 14px}
+  .homework .hw-title{font-family:var(--kai);letter-spacing:.3em;font-size:15px;color:var(--ink-soft);margin:0 0 8px}
+  .hw-row{display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap}
+  .hw-item{text-align:center;width:118px}
+  .hw-stamp{width:56px;height:56px;margin:0 auto;border:2.5px dashed rgba(179,55,42,.45);color:rgba(179,55,42,.35);
+    font-family:var(--kai);font-size:27px;font-weight:900;display:flex;align-items:center;justify-content:center;
+    transform:rotate(-4deg)}
+  .hw-item.got .hw-stamp{border:3px solid var(--red);color:var(--red);background:rgba(179,55,42,.07);
+    text-shadow:0 0 2px rgba(179,55,42,.5);animation:stampSlam .45s cubic-bezier(.2,1.6,.4,1)}
+  .hw-item .hw-label{font-size:14px;margin-top:5px;color:var(--ink-soft)}
+  .hw-item .hw-label .en{display:block;font-size:11.5px;line-height:1.35}
+  .hw-item.got .hw-label{color:var(--ink)}
+  @keyframes stampSlam{
+    0%{transform:rotate(-14deg) scale(2.6);opacity:0}
+    55%{transform:rotate(-3deg) scale(.92);opacity:1}
+    75%{transform:rotate(-5deg) scale(1.05)}
+    100%{transform:rotate(-4deg) scale(1)}
+  }
+
+  .steps{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:26px 0 6px}
+  .step{text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--ink);
+    padding:10px 18px 8px;min-width:142px;box-shadow:4px 4px 0 var(--ink);
+    transition:transform .08s,box-shadow .08s}
+  .step:nth-child(odd){transform:rotate(-.5deg)} .step:nth-child(even){transform:rotate(.5deg)}
+  .step:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  .step b{display:block;font-size:20px;letter-spacing:.12em;font-family:var(--kai)}
+  .step span{font-size:12.5px;color:var(--ink-soft);font-family:Georgia,serif}
+
+  /* ---------- 段落 ---------- */
+  section{margin-top:58px;padding:0 10px;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s}
+  section.shown{opacity:1;transform:none}
+  .sec-head{display:flex;align-items:flex-start;gap:16px;border-top:3px double var(--ink);padding-top:22px;position:relative}
+  .sec-no{flex:0 0 auto;width:52px;height:52px;border:3px solid var(--red);color:var(--red);
+    display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;font-family:var(--kai);
+    transform:rotate(-4deg);background:rgba(253,248,232,.8);text-shadow:0 0 2px rgba(179,55,42,.45)}
+  h2{font-family:var(--kai);font-size:clamp(27px,5.6vw,38px);margin:2px 0;letter-spacing:.06em;line-height:1.3;
+    text-shadow:0 0 1px rgba(43,38,32,.4)}
+  h2 .en{display:block;font-size:15px;letter-spacing:.14em;font-weight:normal;font-family:Georgia,serif;text-shadow:none}
+  .sec-body{margin-top:14px;font-size:17.5px}
+  .sec-body p{margin:10px 0}
+  .sec-body .en{font-size:15.5px}
+
+  button{font-family:var(--kai);cursor:pointer;color:var(--ink);background:var(--card);
+    border:2px solid var(--ink);padding:9px 22px;font-size:17.5px;letter-spacing:.08em;border-radius:2px;
+    box-shadow:3px 3px 0 var(--ink);transition:transform .07s,box-shadow .07s}
+  button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+  button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+  button:disabled{opacity:.45;cursor:default;transform:none}
+  button.primary{background:var(--red);border-color:var(--red-dark);color:#fdf6e3;box-shadow:3px 3px 0 var(--red-dark)}
+  button.primary:active{box-shadow:1px 1px 0 var(--red-dark)}
+  button.small{padding:5px 14px;font-size:15.5px;box-shadow:2px 2px 0 var(--ink)}
+  button:focus-visible,a:focus-visible{outline:3px dashed var(--red);outline-offset:3px}
+
+  /* ---------- 四聲字卡：九宮格 ---------- */
+  .tone-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}
+  @media(max-width:760px){.tone-grid{grid-template-columns:repeat(2,1fr)}}
+  .tone-card{border:2px solid var(--ink);background:rgba(253,248,232,.85);padding:14px 12px 16px;text-align:center;
+    box-shadow:3px 3px 0 rgba(43,38,32,.55)}
+  .tone-card:nth-child(1){transform:rotate(-.6deg)} .tone-card:nth-child(2){transform:rotate(.4deg)}
+  .tone-card:nth-child(3){transform:rotate(.5deg)} .tone-card:nth-child(4){transform:rotate(-.4deg)}
+  .tone-card .tone-name{font-size:15.5px;letter-spacing:.3em;color:var(--red);font-weight:700;font-family:var(--kai)}
+  .jiugongge{
+    position:relative;margin:10px auto 8px;width:min(156px,100%);aspect-ratio:1;overflow:hidden;
+    border:2.5px solid var(--red);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;user-select:none;background-color:rgba(255,252,242,.7);
+    background-image:
+      /* 九宮格：三等分紅線 */
+      linear-gradient(to right,transparent calc(33.33% - .75px),rgba(179,55,42,.5) calc(33.33% - .75px),rgba(179,55,42,.5) calc(33.33% + .75px),transparent calc(33.33% + .75px)),
+      linear-gradient(to right,transparent calc(66.66% - .75px),rgba(179,55,42,.5) calc(66.66% - .75px),rgba(179,55,42,.5) calc(66.66% + .75px),transparent calc(66.66% + .75px)),
+      linear-gradient(to bottom,transparent calc(33.33% - .75px),rgba(179,55,42,.5) calc(33.33% - .75px),rgba(179,55,42,.5) calc(33.33% + .75px),transparent calc(33.33% + .75px)),
+      linear-gradient(to bottom,transparent calc(66.66% - .75px),rgba(179,55,42,.5) calc(66.66% - .75px),rgba(179,55,42,.5) calc(66.66% + .75px),transparent calc(66.66% + .75px)),
+      /* 米字斜線，淡一點 */
+      linear-gradient(45deg,transparent calc(50% - .6px),rgba(179,55,42,.28) calc(50% - .6px),rgba(179,55,42,.28) calc(50% + .6px),transparent calc(50% + .6px)),
+      linear-gradient(-45deg,transparent calc(50% - .6px),rgba(179,55,42,.28) calc(50% - .6px),rgba(179,55,42,.28) calc(50% + .6px),transparent calc(50% + .6px));
+  }
+  .jiugongge .char{font-family:var(--kai);font-size:clamp(66px,14vw,96px);font-weight:900;line-height:1;
+    text-shadow:0 0 2px rgba(43,38,32,.5);position:relative;z-index:2}
+  .jiugongge .fx{position:absolute;inset:0;pointer-events:none;z-index:3}
+  .jiugongge .fx svg{position:absolute;overflow:visible}
+  .pinyin{font-size:24px;font-family:Georgia,serif;letter-spacing:.04em}
+  .zhuyin{font-size:16px;color:var(--ink-soft);letter-spacing:.2em}
+  .meaning{font-size:16.5px;margin-top:4px}
+  .meaning .en{display:block;font-size:14.5px}
+  .curve-box{margin:10px auto 4px;width:min(170px,100%)}
+  .curve-box svg{display:block;width:100%;height:auto}
+  .shape-word{font-size:15.5px;color:var(--blue-ink);font-family:var(--kai)}
+  .shape-word .en{font-size:13.5px}
+  .tone-card button{margin-top:10px}
+  .card-note{font-family:var(--kai);color:var(--red-pen);font-size:14.5px;margin-top:8px;transform:rotate(-1.5deg)}
+
+  /* 字活起來：每聲一種動畫（點字、聽聲、畫對時觸發） */
+  .fx .heart,.fx .sprout,.fx .dust,.fx .smoke{opacity:0}
+  .alive-1 .char{animation:momSway 1.9s ease-in-out}
+  .alive-1 .heart{animation:heartFloat 1.9s ease-out forwards}
+  @keyframes momSway{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(1.05)}55%{transform:rotate(3deg) scale(1.06)}80%{transform:rotate(-1.5deg)}}
+  @keyframes heartFloat{0%{opacity:0;transform:translateY(14px) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(1.15) rotate(8deg)}}
+  .alive-2 .char{animation:sproutBounce 1.9s ease-in-out}
+  .alive-2 .sprout{transform-origin:50% 100%;animation:sproutGrow 1.9s ease-out forwards}
+  @keyframes sproutBounce{0%,100%{transform:translateY(0)}30%{transform:translateY(4px) scale(.97)}60%{transform:translateY(-3px)}}
+  @keyframes sproutGrow{0%{opacity:0;transform:scaleY(0)}30%{opacity:1}70%{transform:scaleY(1.12) rotate(-3deg)}100%{opacity:1;transform:scaleY(1) rotate(2deg)}}
+  .alive-3 .char{animation:horseGallop 1.9s ease-in-out}
+  .alive-3 .dust{animation:dustPuff 1.9s ease-out forwards}
+  @keyframes horseGallop{
+    0%{transform:translateX(-26px) translateY(0) rotate(-3deg)}
+    18%{transform:translateX(-8px) translateY(-11px) rotate(3deg)}
+    36%{transform:translateX(12px) translateY(1px) rotate(-2deg)}
+    54%{transform:translateX(28px) translateY(-11px) rotate(3deg)}
+    72%{transform:translateX(10px) translateY(0) rotate(-2deg)}
+    88%{transform:translateX(-4px) translateY(-6px) rotate(1deg)}
+    100%{transform:translateX(0) translateY(0) rotate(0)}}
+  @keyframes dustPuff{0%{opacity:0;transform:translateX(0) scale(.5)}30%{opacity:.85}100%{opacity:0;transform:translateX(-34px) translateY(-8px) scale(1.5)}}
+  .alive-4 .char{animation:scoldShake 1.6s ease-in-out;color:var(--red-dark)}
+  .alive-4 .smoke{animation:smokeRise 1.9s ease-out forwards}
+  @keyframes scoldShake{0%,100%{transform:translateX(0) rotate(0)}12%{transform:translateX(-4px) rotate(-3deg)}28%{transform:translateX(4px) rotate(3deg)}44%{transform:translateX(-4px) rotate(-2.5deg)}60%{transform:translateX(3px) rotate(2deg)}78%{transform:translateX(-2px) rotate(-1deg)}}
+  @keyframes smokeRise{0%{opacity:0;transform:translateY(8px) scale(.5)}30%{opacity:.8}100%{opacity:0;transform:translateY(-52px) translateX(10px) scale(1.7)}}
+
+  .note-box{border:2px dashed var(--ink-soft);background:rgba(253,248,232,.65);
+    padding:14px 20px;margin-top:22px;font-size:16.5px;position:relative}
+  .note-box .en{font-size:14.5px}
+  .inline-play{padding:2px 12px;font-size:15.5px;box-shadow:2px 2px 0 var(--ink);margin:0 2px;vertical-align:baseline}
+
+  /* 音高拉桿 */
+  .pitch-lab{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:16px;
+    border:2px solid var(--ink);background:rgba(253,248,232,.85);padding:18px 20px;box-shadow:3px 3px 0 rgba(43,38,32,.5)}
+  .pitch-lab input[type=range]{flex:1 1 220px;accent-color:var(--red);height:34px}
+  .pitch-lab .hz{font-family:Georgia,serif;font-size:20px;min-width:96px;text-align:center}
+  .pitch-lab .lab{font-size:15px;color:var(--ink-soft);text-align:center;line-height:1.4}
+
+  /* 其他字組表 */
+  table.sets{width:100%;border-collapse:collapse;margin-top:18px;background:rgba(253,248,232,.75);
+    box-shadow:3px 3px 0 rgba(43,38,32,.45)}
+  table.sets th,table.sets td{border:1.5px solid var(--ink);padding:10px 8px;text-align:center}
+  table.sets th{background:var(--paper2);letter-spacing:.18em;font-size:15px;font-family:var(--kai)}
+  table.sets td .big{font-family:var(--kai);font-size:36px;font-weight:900;display:block;line-height:1.25;cursor:pointer;
+    text-shadow:0 0 1.5px rgba(43,38,32,.45)}
+  table.sets td .big.pop{animation:charPop .5s ease}
+  @keyframes charPop{0%{transform:scale(1)}40%{transform:scale(1.28) rotate(-3deg);color:var(--red)}100%{transform:scale(1)}}
+  table.sets td .py{font-family:Georgia,serif;font-size:16px}
+  table.sets td .mean{font-size:13.5px;color:var(--ink-soft);display:block;line-height:1.5}
+  @media(max-width:640px){table.sets td .big{font-size:27px}table.sets td .mean{font-size:12px}}
+
+  /* ---------- 小劇場 ---------- */
+  .stage{border:2.5px solid var(--ink);background:linear-gradient(to bottom,#fdf8e8 78%,#eadfc0 78.2%);
+    margin-top:18px;padding:14px 10px 6px;position:relative;box-shadow:4px 4px 0 rgba(43,38,32,.6);overflow:hidden}
+  .stage .curtain{position:absolute;top:0;left:0;right:0;height:16px;
+    background:repeating-linear-gradient(90deg,var(--red-dark) 0 26px,#a33327 26px 52px);opacity:.92}
+  .stage svg.scene{display:block;width:min(560px,100%);height:auto;margin:8px auto 0}
+  .bubble{position:absolute;top:34px;left:50%;transform:translateX(-50%) rotate(-1deg) scale(.7);
+    background:#fffdf4;border:2.5px solid var(--ink);border-radius:14px;padding:5px 20px 3px;text-align:center;
+    opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;z-index:5;max-width:88%}
+  .bubble.show{opacity:1;transform:translateX(-50%) rotate(-1deg) scale(1)}
+  .bubble .b-char{font-family:var(--kai);font-size:34px;font-weight:900;line-height:1.15}
+  .bubble .b-py{font-family:Georgia,serif;font-size:15px;color:var(--blue-ink)}
+  .bubble .b-mean{font-size:13.5px;color:var(--ink-soft)}
+  .bubble::after{content:"";position:absolute;left:38%;bottom:-13px;width:18px;height:18px;background:#fffdf4;
+    border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(48deg) skew(12deg,12deg)}
+  .stage-caption{text-align:center;font-size:16.5px;margin:6px 8px 10px;min-height:30px}
+  .stage-caption .en{display:block;font-size:14px}
+  .sentence{text-align:center;margin-top:16px}
+  .sentence .chars{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+  .sentence .schar{width:72px;height:72px;border:2.5px solid var(--red);font-family:var(--kai);font-size:42px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(253,248,232,.85);
+    transition:background .15s,color .15s,transform .15s;user-select:none;text-shadow:0 0 1.5px rgba(43,38,32,.4)}
+  .sentence .schar:nth-child(odd){transform:rotate(-1deg)} .sentence .schar:nth-child(even){transform:rotate(1deg)}
+  .sentence .schar.on{background:var(--red);color:#fdf6e3;transform:scale(1.14) rotate(0)}
+  .sentence .py-line{font-family:Georgia,serif;font-size:18px;margin-top:10px;color:var(--blue-ink)}
+  @media(max-width:640px){.sentence .schar{width:54px;height:54px;font-size:33px}}
+  /* 劇場裡的馬：耳朵垂下來、頭低下去 */
+  #horseHead{transform-origin:392px 108px;transition:transform .5s}
+  #horseEar{transform-origin:404px 74px;transition:transform .5s}
+  .stage.sad #horseHead{transform:rotate(13deg) translateY(7px)}
+  .stage.sad #horseEar{transform:rotate(52deg)}
+  #momArm{transform-origin:150px 128px;transition:transform .3s}
+  .stage.scolding #momArm{transform:rotate(-16deg)}
+  .stage .qmark{opacity:0;transition:opacity .4s}
+  .stage.sad .qmark{opacity:1}
+
+  /* ---------- 遊戲共用 ---------- */
+  .game{border:2.5px solid var(--ink);background:rgba(253,248,232,.88);padding:20px;margin-top:20px;position:relative;
+    box-shadow:4px 4px 0 rgba(43,38,32,.6)}
+  .game::before{content:"";position:absolute;top:-12px;left:34px;transform:rotate(-3deg);
+    width:96px;height:22px;background:rgba(233,220,170,.7);border-left:1px dashed rgba(120,100,60,.4);
+    border-right:1px dashed rgba(120,100,60,.4)}
+  .game .prompt{font-size:20px;margin:0 0 4px;font-family:var(--kai)}
+  .game .prompt .en{font-size:15px}
+  .scorebar{display:flex;gap:22px;flex-wrap:wrap;font-size:16px;margin:8px 0 14px;color:var(--ink-soft)}
+  .scorebar b{color:var(--ink);font-family:Georgia,serif;font-size:19px}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .chip{padding:6px 16px;font-size:16.5px}
+  .chip.sel{background:var(--ink);color:var(--paper)}
+  .feedback{min-height:58px;font-size:17.5px;margin-top:14px}
+  .feedback .en{display:block;font-size:14.5px}
+  .feedback.good{color:var(--green)}
+  .feedback.bad{color:var(--red-dark)}
+  .feedback .teacher{font-family:var(--kai);color:var(--red-pen);transform:rotate(-1.2deg);display:inline-block}
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+
+  .draw-wrap{display:flex;gap:10px;align-items:stretch;margin-top:12px}
+  .draw-axis{display:flex;flex-direction:column;justify-content:space-between;padding:6px 0;
+    font-size:15px;color:var(--ink-soft);text-align:center;font-family:var(--kai)}
+  canvas.draw{flex:1;width:100%;height:272px;border:2px solid var(--ink);
+    background:
+      linear-gradient(rgba(179,55,42,.09) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(179,55,42,.09) 1px,transparent 1px),#fdf9ec;
+    background-size:26px 26px,26px 26px,auto;
+    touch-action:none;cursor:crosshair;display:block}
+  @media(max-width:640px){canvas.draw{height:232px}}
+  .draw-hint{font-size:14.5px;color:var(--ink-soft);margin-top:6px}
+  .draw-hint .en{font-size:13.5px}
+  /* 畫對時字活起來的舞台 */
+  .draw-stage{display:none;align-items:center;gap:18px;margin-top:14px}
+  .draw-stage.show{display:flex}
+  .draw-stage .jiugongge{width:128px;margin:0;flex:0 0 auto}
+  .draw-stage .jiugongge .char{font-size:76px}
+  .draw-stage .stage-word{font-family:var(--kai);font-size:19px}
+  .draw-stage .stage-word .en{display:block;font-size:14px}
+
+  .options{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+  @media(max-width:640px){.options{grid-template-columns:repeat(2,1fr)}}
+  .opt{padding:14px 6px 12px;text-align:center;background:var(--card);position:relative}
+  .opt .big{font-family:var(--kai);font-size:52px;font-weight:900;display:block;line-height:1.2;
+    text-shadow:0 0 1.5px rgba(43,38,32,.45)}
+  .opt .py{font-family:Georgia,serif;font-size:17px;color:var(--ink-soft)}
+  .opt.correct{border-color:var(--green)}
+  .opt.wrong{background:rgba(179,55,42,.14);border-color:var(--red-dark)}
+  /* 老師紅筆圈：答對的字被紅筆圈起來 */
+  .opt.correct::after{content:"";position:absolute;inset:4px 10px;border:3.5px solid var(--red-pen);
+    border-radius:50%;transform:rotate(-4deg) scale(1.35);opacity:0;pointer-events:none;
+    animation:redCircle .45s ease-out forwards}
+  @keyframes redCircle{0%{opacity:0;transform:rotate(-14deg) scale(1.5)}
+    60%{opacity:1}100%{opacity:1;transform:rotate(-4deg) scale(1)}}
+  .opt.wrong .big{text-decoration:line-through;text-decoration-color:var(--red-pen);text-decoration-thickness:4px}
+
+  .timer-bar{height:14px;border:2px solid var(--ink);background:var(--card);margin:10px 0 4px}
+  .timer-fill{height:100%;background:repeating-linear-gradient(45deg,var(--red) 0 10px,var(--red-dark) 10px 20px);
+    width:100%;transition:width .25s linear}
+  .timer-fill.low{animation:timerBlink .5s steps(2) infinite}
+  @keyframes timerBlink{50%{opacity:.35}}
+  .end-panel{text-align:center;padding:10px 0 4px;position:relative}
+  .stamp-wrap{position:relative;display:inline-block;margin:14px 0 6px}
+  .stamp{display:inline-block;border:4.5px solid var(--red);color:var(--red);font-family:var(--kai);
+    font-size:48px;font-weight:900;padding:4px 30px;transform:rotate(-5deg);letter-spacing:.14em;
+    background:rgba(253,248,232,.55);text-shadow:0 0 3px rgba(179,55,42,.55);
+    box-shadow:inset 0 0 14px rgba(179,55,42,.18)}
+  .stamp.slam{animation:stampSlamBig .55s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes stampSlamBig{
+    0%{transform:rotate(-16deg) scale(3);opacity:0}
+    55%{transform:rotate(-4deg) scale(.9);opacity:1}
+    75%{transform:rotate(-6deg) scale(1.06)}
+    100%{transform:rotate(-5deg) scale(1)}}
+  .ink-dot{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--red);opacity:0;pointer-events:none}
+  .ink-dot.fly{animation:inkFly .6s ease-out forwards}
+  @keyframes inkFly{0%{opacity:.9;transform:translate(0,0) scale(1)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+  .teacher-comment{font-family:var(--kai);color:var(--red-pen);font-size:19px;transform:rotate(-1.5deg);
+    margin:8px 0 2px;text-shadow:0 0 1px rgba(192,57,43,.4)}
+  .best-line{font-size:15.5px;color:var(--ink-soft)}
+  .hidden{display:none !important}
+
+  footer{margin-top:64px;border-top:3px double var(--ink);padding:22px 10px 0;font-size:15.5px;color:var(--ink-soft)}
+  footer .en{font-size:14px}
+  .author-line{margin-top:14px;font-size:16.5px;color:var(--ink);font-family:var(--kai)}
+
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01s !important;transition-duration:.01s !important}
+    html{scroll-behavior:auto} section{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="holes" aria-hidden="true"></div>
+
+  <header>
+    <div class="side-note left">國語練習簿</div>
+    <div class="side-note">聲調練習・甲上</div>
+    <p class="kicker">ㄕㄥ ㄉㄧㄠˋ</p>
+    <h1>聲調遊樂場<span class="en-title">TONE PLAYGROUND</span></h1>
+    <p class="lede">
+      同一個「ma」，音高走的路不一樣，意思就完全不一樣：媽媽、麻煩、馬、罵人。
+      這本練習簿不用背，先玩玩看，玩完你就懂了。
+      <span class="en">In Mandarin, the same sound “ma” can mean mother, trouble, horse, or to scold — it all depends on the shape your pitch makes. This workbook isn't for memorizing. Just play.</span>
+    </p>
+    <p><span class="red-note">老師批註：這頁的聲音是電腦畫的音高形狀，不是真人講話喔。
+      <span class="en">Teacher's note: the sounds are computer-drawn pitch shapes, not a real voice.</span></span></p>
+
+    <!-- 開場勾子 -->
+    <div class="hook" id="hook">
+      <p><b>先考你一題。</b>去夜市買東西，你跟老闆說「我要＿＿這個」。
+        下面兩個聲音，哪一個是「買」（把東西買回家）？<br>
+        <span class="en">Quick test first. At a night market you say “I want to ___ this.” Which sound below means <b>buy</b>?</span></p>
+      <div class="hook-row">
+        <button id="hookA">聽聽看 A</button>
+        <button id="hookB">聽聽看 B</button>
+      </div>
+      <div class="hook-row">
+        <button class="small" id="hookPickA">A 是「買」</button>
+        <button class="small" id="hookPickB">B 是「買」</button>
+      </div>
+      <div class="reveal" id="hookReveal" aria-live="polite"></div>
+    </div>
+
+    <!-- 本日功課進程 -->
+    <div class="homework" aria-label="本日功課進度">
+      <p class="hw-title">本 日 功 課（蓋滿四個章就寫完了）</p>
+      <div class="hw-row">
+        <div class="hw-item" id="hw-listen"><div class="hw-stamp">聽</div>
+          <div class="hw-label">聽完四聲<span class="en">hear all 4 tones</span></div></div>
+        <div class="hw-item" id="hw-draw"><div class="hw-stamp">畫</div>
+          <div class="hw-label">畫對三題<span class="en">draw 3 right</span></div></div>
+        <div class="hw-item" id="hw-guess"><div class="hw-stamp">猜</div>
+          <div class="hw-label">猜對三題<span class="en">guess 3 right</span></div></div>
+        <div class="hw-item" id="hw-challenge"><div class="hw-stamp">賽</div>
+          <div class="hw-label">打完挑戰賽<span class="en">finish the challenge</span></div></div>
+      </div>
+    </div>
+
+    <nav class="steps">
+      <a class="step" href="#tones"><b>一、聽一聽</b><span>Listen to the 4 tones</span></a>
+      <a class="step" href="#draw"><b>二、畫一畫</b><span>Draw the pitch</span></a>
+      <a class="step" href="#listen"><b>三、猜一猜</b><span>Guess by ear</span></a>
+      <a class="step" href="#theater"><b>四、小劇場</b><span>The little theater</span></a>
+      <a class="step" href="#challenge"><b>五、挑戰賽</b><span>60-second challenge</span></a>
+    </nav>
+  </header>
+
+  <!-- ============ 一、四聲 ============ -->
+  <section id="tones">
+    <div class="sec-head">
+      <div class="sec-no">壹</div>
+      <div>
+        <h2>聲調，就是音高走的路<span class="en">A tone is the path your pitch takes</span></h2>
+      </div>
+    </div>
+    <div class="sec-body">
+      <p>小一剛學注音的時候，老師在黑板上畫了四條線：平的、往上爬的、掉下去再爬起來的、往下摔的。那時候我只覺得要背，長大才發現——華語是真的把「音高怎麼走」算進字的意思裡。走法不同，就是不同的字。</p>
+      <p class="en">In first grade in Taiwan, every kid learns zhuyin (ㄅㄆㄇㄈ) and the teacher draws four lines on the blackboard: flat, rising, dipping, falling. Mandarin really does count the pitch path as part of a word's meaning. Different path, different word.</p>
+
+      <div class="pitch-lab">
+        <span class="lab">低<br>low</span>
+        <input type="range" id="pitchSlider" min="0" max="100" value="55" aria-label="音高 pitch">
+        <span class="lab">高<br>high</span>
+        <span class="hz" id="pitchHz">— Hz</span>
+        <button class="small" id="pitchPlay">聽這個高度</button>
+      </div>
+      <p class="draw-hint">先拉拉看：音高就是聲音的高低。聲調玩的，就是這個高度在一個字裡面怎麼移動。
+        <span class="en">Drag first: pitch is just how high a sound is. A tone is how that height moves inside one syllable.</span></p>
+
+      <div class="tone-grid" id="toneGrid"></div>
+
+      <div class="btn-row">
+        <button class="primary" id="playAllMa">連著聽：媽 麻 馬 罵</button>
+        <span class="red-note" style="align-self:center">點字卡上的大字，字會活起來。
+          <span class="en">Tap a big character — it comes alive.</span></span>
+      </div>
+
+      <div class="note-box">
+        <p style="margin:0">差一點，意思差很多：「買」mǎi 是把東西買回來，「賣」mài 是把東西賣出去，只差一個聲調，方向就反了。開頭那題就是這個——講錯，老闆會以為你要把他的攤子賣掉。
+        <button class="inline-play" data-play-tone="3">聽買 mǎi</button>
+        <button class="inline-play" data-play-tone="4">聽賣 mài</button></p>
+        <p class="en" style="margin:6px 0 0">One tone off, opposite meaning: 買 mǎi is “to buy”, 賣 mài is “to sell”. Mix them up at a market stall and the owner thinks you're trying to sell his shop.</p>
+      </div>
+
+      <p style="margin-top:26px">不只 ma，換任何聲音都一樣。點字聽聽看它的形狀，順便看看意思差多遠：<span class="en">It works for every syllable, not just “ma”. Tap a character to hear its shape:</span></p>
+      <table class="sets" id="setsTable"></table>
+      <p class="draw-hint">我最喜歡「湯／燙」：喝湯 tang，太燙也是 tang。端碗的時候講錯聲調，意思就從晚餐變成警告。
+        <span class="en">My favorite pair: soup (湯 tāng) vs. scalding (燙 tàng). Wrong tone at dinner turns the meal into a warning.</span></p>
+
+      <div class="note-box">
+        <p style="margin:0"><b>還有輕聲。</b>有些字講得很輕、很短，像「媽媽」的第二個「媽」，還有問句尾巴的「嗎」。它沒有自己的形狀，跟著前面的字輕輕帶過，唸快一點就自動變輕聲了。
+        <button class="inline-play" data-play-tone="0">聽輕聲</button></p>
+        <p class="en" style="margin:6px 0 0"><b>The neutral tone.</b> Some syllables are said lightly and quickly, like the second 媽 in 媽媽 (mom), or 嗎 at the end of a question. It has no shape of its own — it just tags along.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 二、畫給我看 ============ -->
+  <section id="draw">
+    <div class="sec-head">
+      <div class="sec-no">貳</div>
+      <div>
+        <h2>畫給我看<span class="en">Draw the tone — mode 1</span></h2>
+      </div>
+    </div>
+    <div class="sec-body">
+      <p>換你拿鉛筆了。題目會指定一個聲調，你用滑鼠或手指，從左到右畫出它的音高路線。交卷之後，老師的紅筆會把標準形狀畫給你對照——畫對的話，那個字還會活起來給你看。</p>
+      <p class="en">Your turn with the pencil. I'll name a tone; you draw its pitch path from left to right. Hand it in and the teacher's red pen draws the real shape over yours. Get it right and the character comes alive.</p>
+
+      <div class="game">
+        <p class="prompt" id="drawPrompt"></p>
+        <div class="scorebar">
+          <span>答對 <b id="drawWins">0</b> / <b id="drawTries">0</b></span>
+          <span>連對 <b id="drawStreak">0</b></span>
+        </div>
+        <div class="chips" id="drawChips"></div>
+        <div class="draw-wrap">
+          <div class="draw-axis"><span>高</span><span>中</span><span>低</span></div>
+          <canvas class="draw" id="drawCanvas" aria-label="畫音高曲線的畫布"></canvas>
+        </div>
+        <p class="draw-hint">從左邊開始，一筆畫到右邊，就像寫字不要中途停筆。畫錯了按「擦掉重畫」，橡皮擦屑自己清。
+          <span class="en">One stroke, left to right, like writing a character without lifting the pencil. Erase and retry any time.</span></p>
+        <div class="btn-row">
+          <button class="primary" id="drawCheck">交卷</button>
+          <button id="drawClear">擦掉重畫</button>
+          <button id="drawHear">先聽一次題目</button>
+          <button id="drawNext" class="hidden">下一題</button>
+        </div>
+        <div class="draw-stage" id="drawStage">
+          <div class="jiugongge" id="drawStageGrid"><span class="char" id="drawStageChar">馬</span><span class="fx" id="drawStageFx"></span></div>
+          <div class="stage-word" id="drawStageWord"></div>
+        </div>
+        <div class="feedback" id="drawFeedback" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 三、聽音辨調 ============ -->
+  <section id="listen">
+    <div class="sec-head">
+      <div class="sec-no">參</div>
+      <div>
+        <h2>聽音辨調<span class="en">Guess by ear — mode 2</span></h2>
+      </div>
+    </div>
+    <div class="sec-body">
+      <p>這次反過來：我播一個音高形狀，你猜它是第幾聲、哪個字。就像聽寫測驗，只是這次不用寫，點就好。聽不清楚可以重播，不扣分，老師不會罵人。</p>
+      <p class="en">Now the other way round: I play a pitch shape, you guess which tone — and which character — it is. Like a dictation test, except you tap instead of write. Replay as often as you like; nobody gets scolded.</p>
+
+      <div class="game">
+        <p class="prompt" id="listenPrompt"></p>
+        <div class="scorebar">
+          <span>答對 <b id="listenWins">0</b> / <b id="listenTries">0</b></span>
+          <span>連對 <b id="listenStreak">0</b></span>
+          <span>最佳連對 <b id="listenBest">0</b></span>
+        </div>
+        <div class="btn-row" style="margin-top:4px">
+          <button class="primary" id="listenPlay">播放聲音</button>
+          <button id="listenNext" class="hidden">下一題</button>
+        </div>
+        <div class="options" id="listenOptions"></div>
+        <div class="feedback" id="listenFeedback" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 四、小劇場 ============ -->
+  <section id="theater">
+    <div class="sec-head">
+      <div class="sec-no">肆</div>
+      <div>
+        <h2>小劇場：媽媽罵馬嗎？<span class="en">The little theater: “Is Mom scolding the horse?”</span></h2>
+      </div>
+    </div>
+    <div class="sec-body">
+      <p>國小造句作業的經典名句，整句幾乎都是 ma，只靠聲調分意思。按「開演」，看媽媽跟馬怎麼演這一句。演完你會發現，馬其實什麼都沒做錯。</p>
+      <p class="en">A classic sentence from Taiwanese elementary school: almost every syllable is “ma”, and only the tones tell them apart. Press play and watch Mom and the horse act it out. The horse, honestly, did nothing wrong.</p>
+
+      <div class="stage" id="stage">
+        <div class="curtain"></div>
+        <div class="bubble" id="bubble">
+          <div class="b-char" id="bubbleChar">媽</div>
+          <div class="b-py" id="bubblePy">mā</div>
+          <div class="b-mean" id="bubbleMean">媽媽 mother</div>
+        </div>
+        <svg class="scene" viewBox="0 0 560 260" role="img" aria-label="媽媽和馬的小劇場">
+          <!-- 地面 -->
+          <path d="M10 232 Q 150 224 290 231 T 550 229" fill="none" stroke="#8a7a55" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M60 244 q6-8 12 0 M470 246 q6-8 12 0 M250 247 q6-8 12 0" fill="none" stroke="#7d9b6a" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- 媽媽 -->
+          <g stroke="#2b2620" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <circle cx="140" cy="86" r="26" fill="#fdf8e8"/>
+            <circle cx="140" cy="56" r="11" fill="#2b2620"/><!-- 髮髻 -->
+            <path d="M116 78 Q140 58 164 78" fill="#2b2620"/><!-- 頭髮 -->
+            <circle cx="131" cy="88" r="2.6" fill="#2b2620" stroke="none"/>
+            <circle cx="150" cy="88" r="2.6" fill="#2b2620" stroke="none"/>
+            <path d="M133 100 Q141 105 149 100"/><!-- 嘴 -->
+            <path d="M140 112 L112 196 Q140 206 168 196 Z" fill="#b3372a" fill-opacity=".82"/><!-- 洋裝 -->
+            <path d="M124 196 L120 230 M156 196 L160 230"/><!-- 腿 -->
+            <path d="M112 228 h16 M152 228 h16"/>
+            <g id="momArm">
+              <path d="M152 128 Q196 118 222 96"/><!-- 指向馬的手 -->
+              <circle cx="224" cy="94" r="5" fill="#fdf8e8"/>
+            </g>
+            <path d="M128 128 Q104 150 100 176"/><!-- 另一隻手 -->
+          </g>
+          <!-- 馬 -->
+          <g stroke="#2b2620" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <path d="M330 150 Q322 196 336 224" stroke-width="6"/><!-- 尾巴 -->
+            <ellipse cx="408" cy="158" rx="76" ry="40" fill="#fdf8e8"/><!-- 身體 -->
+            <path d="M356 188 L348 230 M380 194 L378 230 M446 192 L452 230 M466 184 L478 228"/><!-- 腿 -->
+            <path d="M340 230 h16 M370 230 h16 M444 230 h16 M470 228 h16"/>
+            <g id="horseHead">
+              <path d="M462 138 Q486 96 500 84 L528 108 Q534 124 518 130 L492 140 Q478 156 462 152 Z" fill="#fdf8e8"/><!-- 脖子+頭 -->
+              <path d="M492 92 Q470 116 462 140" stroke-width="6"/><!-- 鬃毛 -->
+              <g id="horseEar"><path d="M500 86 L494 62 L512 76 Z" fill="#fdf8e8"/></g>
+              <circle cx="506" cy="106" r="3" fill="#2b2620" stroke="none"/><!-- 眼睛 -->
+              <circle cx="524" cy="120" r="2.4" fill="#2b2620" stroke="none"/><!-- 鼻孔 -->
+              <path d="M512 130 Q520 134 527 129"/>
+            </g>
+            <text class="qmark" x="516" y="52" font-size="40" fill="#b3372a" stroke="none"
+              font-family="Georgia,serif" font-weight="bold">?</text>
+          </g>
+        </svg>
+        <p class="stage-caption" id="stageCaption">布幕拉開了。媽媽站在左邊，馬站在右邊，氣氛有點緊張。
+          <span class="en">Curtain up. Mom on the left, horse on the right. The air is tense.</span></p>
+      </div>
+
+      <div class="sentence">
+        <div class="chars" id="sentenceChars"></div>
+        <div class="py-line">Māma mà mǎ ma?</div>
+        <p>媽媽罵馬嗎？<span class="en"> — Is Mom scolding the horse?</span></p>
+        <div class="btn-row" style="justify-content:center">
+          <button class="primary" id="playTheater">開演</button>
+          <button id="playSentence">只聽整句</button>
+        </div>
+      </div>
+
+      <div class="note-box">
+        <p style="margin:0"><b>彩蛋：聲調還會「變臉」。</b>「你好」兩個字本來都是第三聲（nǐ hǎo），但真的講出口時，前一個會自動變成第二聲（ní hǎo），因為連續兩個「掉下去再爬起來」太累了，嘴巴會偷懶。聽聽看差別：
+        <button class="inline-play" id="nihaoBook">照課本念 nǐ hǎo</button>
+        <button class="inline-play" id="nihaoReal">真人這樣念 ní hǎo</button></p>
+        <p class="en" style="margin:6px 0 0"><b>Bonus: tones change their minds.</b> 你好 (hello) is written nǐ hǎo — two dipping tones — but people actually say ní hǎo. Two dips in a row is hard work, so the first one rises instead. Even native speakers' mouths take shortcuts.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 五、挑戰賽 ============ -->
+  <section id="challenge">
+    <div class="sec-head">
+      <div class="sec-no">伍</div>
+      <div>
+        <h2>六十秒挑戰賽<span class="en">The 60-second challenge — final exam</span></h2>
+      </div>
+    </div>
+    <div class="sec-body">
+      <p>最後是期末考：聽音猜字、畫出聲調混在一起，限時六十秒，連對有加分。時間到，老師會蓋等第印章——甲上是最高，拿到的人可以去跟同學炫耀。</p>
+      <p class="en">The final exam: listening and drawing mixed together, 60 seconds on the clock, bonus points for streaks. When time runs out, the teacher stamps your grade. 甲上 (A+) is the top — worth bragging about.</p>
+
+      <div class="game">
+        <div id="challengeStart">
+          <p class="prompt">準備好了嗎？鉛筆削好，深呼吸。<span class="en"> Ready? Sharpen your pencil, take a breath.</span></p>
+          <p class="best-line" id="bestLineStart"></p>
+          <div class="btn-row"><button class="primary" id="challengeGo">開始挑戰</button></div>
+        </div>
+
+        <div id="challengePlay" class="hidden">
+          <div class="scorebar">
+            <span>分數 <b id="chScore">0</b></span>
+            <span>連對 <b id="chStreak">0</b></span>
+            <span>剩下 <b id="chTime">60</b> 秒</span>
+          </div>
+          <div class="timer-bar"><div class="timer-fill" id="chTimerFill"></div></div>
+          <p class="prompt" id="chPrompt" style="margin-top:14px"></p>
+
+          <div id="chListen">
+            <div class="btn-row" style="margin-top:4px">
+              <button class="primary" id="chPlay">播放聲音</button>
+            </div>
+            <div class="options" id="chOptions"></div>
+          </div>
+
+          <div id="chDraw" class="hidden">
+            <div class="draw-wrap">
+              <div class="draw-axis"><span>高</span><span>中</span><span>低</span></div>
+              <canvas class="draw" id="chCanvas" aria-label="挑戰賽畫音高曲線的畫布"></canvas>
+            </div>
+            <div class="btn-row">
+              <button class="primary" id="chDrawCheck">交卷</button>
+              <button id="chDrawClear">擦掉重畫</button>
+            </div>
+          </div>
+
+          <div class="feedback" id="chFeedback" aria-live="polite"></div>
+          <div class="btn-row">
+            <button id="chNext" class="hidden">下一題</button>
+          </div>
+        </div>
+
+        <div id="challengeEnd" class="hidden">
+          <div class="end-panel">
+            <p class="prompt">時間到，收考卷<span class="en"> — time's up, pencils down</span></p>
+            <div class="stamp-wrap" id="stampWrap">
+              <div class="stamp" id="chGrade">甲</div>
+            </div>
+            <p class="teacher-comment" id="teacherComment"></p>
+            <p id="chSummary" style="font-size:18px;margin:6px 0 2px"></p>
+            <p class="en" id="chSummaryEn" style="margin:2px 0"></p>
+            <p class="best-line" id="bestLineEnd"></p>
+            <div class="btn-row" style="justify-content:center">
+              <button class="primary" id="challengeAgain">再挑戰一次</button>
+              <a class="step" href="#tones" style="min-width:0;padding:9px 22px"><b style="font-size:17.5px">回去複習</b></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>小提醒：這本練習簿的聲音是電腦合成的音高形狀（正弦波沿著曲線滑），不是真人發音——它只示範「形狀」，不示範嘴巴怎麼動。想學真正的發音，要聽真人講，再跟著念。聲調的形狀記住了，剩下的就是多聽、多講、講錯被笑一笑就記住了。</p>
+    <p class="en">A note: the sounds in this workbook are computer-drawn pitch shapes (a sine wave sliding along a curve), not a real voice. They show the shape only. To learn real pronunciation, listen to a person and copy them — and don't worry about getting laughed at. That's how it sticks.</p>
+    <p class="author-line">作者：＿＿＿＿＿＿<span class="en"> (made by ______)</span></p>
+  </footer>
+
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   聲調遊樂場 Tone Playground
+   核心想法：聲調 = 一條音高曲線。播放 = 用正弦波沿曲線滑音；
+   畫圖評分 = 把玩家畫的線取樣成 32 個點，跟四條範本曲線比距離。
+   其他音效（鉛筆、印章、答對聲）也都是程式即時合成，沒有音檔。
+   ================================================================ */
+
+/* ---------- 資料：四聲與字組 ---------- */
+var TONES = {
+  1:{name:"第一聲", mark:"ˉ", shape:"高高平平", shapeEn:"high and flat",
+     desc:"像把聲音掛在高處，不動。", descEn:"Hung up high, staying put.",
+     note:"老師：平穩，過關。", alive:"媽媽笑了。", aliveEn:"Mom is smiling."},
+  2:{name:"第二聲", mark:"ˊ", shape:"往上爬", shapeEn:"rising",
+     desc:"像問「蛤？」的時候，尾巴往上翹。", descEn:"Like asking “huh?” — the end lifts up.",
+     note:"老師：有往上爬，好。", alive:"麻發芽了。", aliveEn:"The hemp sprouted."},
+  3:{name:"第三聲", mark:"ˇ", shape:"先掉下去，再爬起來", shapeEn:"dipping, then rising",
+     desc:"先沉到谷底，再慢慢爬回來。", descEn:"Sinks to the bottom, then climbs back.",
+     note:"老師：谷底要沉夠低。", alive:"馬跑起來了！", aliveEn:"The horse is running!"},
+  4:{name:"第四聲", mark:"ˋ", shape:"直接往下摔", shapeEn:"falling, hard",
+     desc:"短、重、往下，像下命令。", descEn:"Short, heavy, downward — like an order.",
+     note:"老師：摔得夠乾脆。", alive:"罵到冒煙了……", aliveEn:"Scolding so hard it's smoking…"},
+  0:{name:"輕聲", mark:"˙", shape:"輕輕短短", shapeEn:"light and short",
+     desc:"輕輕帶過，不占位置。", descEn:"A light tap, over in a blink.",
+     note:"", alive:"", aliveEn:""}
+};
+
+/* 每組四個字：同一個音，四個聲調，四個意思 */
+var WORD_SETS = [
+  {sound:"ma", words:[
+    {char:"媽", py:"mā", zhuyin:"ㄇㄚ", word:"媽媽", mean:"媽媽", meanEn:"mother"},
+    {char:"麻", py:"má", zhuyin:"ㄇㄚˊ", word:"麻煩", mean:"麻煩", meanEn:"trouble"},
+    {char:"馬", py:"mǎ", zhuyin:"ㄇㄚˇ", word:"馬", mean:"馬", meanEn:"horse"},
+    {char:"罵", py:"mà", zhuyin:"ㄇㄚˋ", word:"罵人", mean:"罵人", meanEn:"to scold"}
+  ]},
+  {sound:"tang", words:[
+    {char:"湯", py:"tāng", zhuyin:"ㄊㄤ", word:"湯", mean:"湯", meanEn:"soup"},
+    {char:"糖", py:"táng", zhuyin:"ㄊㄤˊ", word:"糖", mean:"糖", meanEn:"sugar / candy"},
+    {char:"躺", py:"tǎng", zhuyin:"ㄊㄤˇ", word:"躺下", mean:"躺下", meanEn:"to lie down"},
+    {char:"燙", py:"tàng", zhuyin:"ㄊㄤˋ", word:"燙", mean:"很燙", meanEn:"scalding hot"}
+  ]},
+  {sound:"bao", words:[
+    {char:"包", py:"bāo", zhuyin:"ㄅㄠ", word:"包包", mean:"包包", meanEn:"bag"},
+    {char:"薄", py:"báo", zhuyin:"ㄅㄠˊ", word:"薄", mean:"很薄", meanEn:"thin"},
+    {char:"飽", py:"bǎo", zhuyin:"ㄅㄠˇ", word:"吃飽", mean:"吃飽", meanEn:"full (after eating)"},
+    {char:"報", py:"bào", zhuyin:"ㄅㄠˋ", word:"報紙", mean:"報紙", meanEn:"newspaper"}
+  ]},
+  {sound:"shu", words:[
+    {char:"書", py:"shū", zhuyin:"ㄕㄨ", word:"書", mean:"書", meanEn:"book"},
+    {char:"熟", py:"shú", zhuyin:"ㄕㄨˊ", word:"熟了", mean:"熟了", meanEn:"cooked / ripe"},
+    {char:"鼠", py:"shǔ", zhuyin:"ㄕㄨˇ", word:"老鼠", mean:"老鼠", meanEn:"mouse / rat"},
+    {char:"樹", py:"shù", zhuyin:"ㄕㄨˋ", word:"樹", mean:"樹", meanEn:"tree"}
+  ]}
+];
+
+/* ---------- 範本曲線 ----------
+   音高用 0（最低）到 1（最高）表示，t 是時間進度 0→1。
+   四聲的形狀就寫在這幾行裡，改數字就能改形狀。 */
+function templatePitch(tone, t){
+  if(tone === 1) return 0.82;                                   /* 平 */
+  if(tone === 2) return 0.42 + 0.48 * Math.pow(t, 1.1);        /* 升 */
+  if(tone === 4) return 0.95 - 0.72 * Math.pow(t, 1.05);       /* 降 */
+  if(tone === 0) return 0.45;                                  /* 輕聲：低、短 */
+  /* 第三聲：用幾個控制點連出「沉下去再爬起來」 */
+  var pts = [[0,0.55],[0.30,0.32],[0.55,0.22],[0.80,0.38],[1,0.66]];
+  for(var i=0;i<pts.length-1;i++){
+    if(t <= pts[i+1][0]){
+      var a=pts[i], b=pts[i+1];
+      var k=(t-a[0])/(b[0]-a[0]);
+      k = k*k*(3-2*k); /* smoothstep，讓轉折圓一點 */
+      return a[1] + (b[1]-a[1])*k;
+    }
+  }
+  return 0.66;
+}
+function templateSeries(tone, n){
+  var out=[];
+  for(var i=0;i<n;i++) out.push(templatePitch(tone, n===1?0:i/(n-1)));
+  return out;
+}
+
+/* ---------- 曲線比對 ----------
+   玩家畫的線是一串點 {x,y}（x,y 都是 0~1，y 向下為正，跟畫布一樣）。
+   步驟：1) 依 x 排序、等距取樣成 32 個音高值（音高 = 1 - y）
+         2) 跟每條範本算距離：形狀差（扣掉平均高度後比）+ 高度差 + 起伏差
+         3) 距離最小的，就是最像的聲調。 */
+var SAMPLE_N = 32;
+function resamplePoints(points, n){
+  n = n || SAMPLE_N;
+  if(!points || points.length===0) return null;
+  var pts = points.slice().sort(function(a,b){return a.x-b.x;});
+  var x0 = pts[0].x, x1 = pts[pts.length-1].x;
+  if(x1 - x0 < 0.05) return null; /* 畫太短，沒辦法判斷 */
+  var out=[], j=0;
+  for(var i=0;i<n;i++){
+    var x = x0 + (x1-x0) * (n===1?0:i/(n-1));
+    while(j < pts.length-2 && pts[j+1].x < x) j++;
+    var a=pts[j], b=pts[j+1] || a;
+    var k = (b.x===a.x) ? 0 : (x-a.x)/(b.x-a.x);
+    k = Math.max(0, Math.min(1, k));
+    var y = a.y + (b.y-a.y)*k;
+    out.push(1 - y); /* 畫布 y 向下，音高向上，所以翻過來 */
+  }
+  return out;
+}
+function mean(arr){ var s=0; for(var i=0;i<arr.length;i++) s+=arr[i]; return s/arr.length; }
+function rangeOf(arr){ return Math.max.apply(null,arr) - Math.min.apply(null,arr); }
+
+function curveDistance(userSeries, tone){
+  var tpl = templateSeries(tone, userSeries.length);
+  var mu = mean(userSeries), mt = mean(tpl);
+  var sq = 0;
+  for(var i=0;i<userSeries.length;i++){
+    var d = (userSeries[i]-mu) - (tpl[i]-mt); /* 只比形狀，先扣掉整體高度 */
+    sq += d*d;
+  }
+  var shapeDiff = Math.sqrt(sq/userSeries.length);
+  var levelDiff = Math.abs(mu-mt);                       /* 整體畫太高/太低 */
+  var rangeDiff = Math.abs(rangeOf(userSeries)-rangeOf(tpl)); /* 起伏太大/太小 */
+  return shapeDiff + 0.35*levelDiff + 0.25*rangeDiff;
+}
+function classifyCurve(points){
+  var series = resamplePoints(points);
+  if(!series) return null;
+  var best=null, distances={};
+  [1,2,3,4].forEach(function(tone){
+    var d = curveDistance(series, tone);
+    distances[tone]=d;
+    if(best===null || d < distances[best]) best=tone;
+  });
+  return {tone:best, distances:distances, series:series};
+}
+/* 對指定聲調打分：距離 0 → 100 分，距離越大分越低 */
+function scoreForTone(points, targetTone){
+  var series = resamplePoints(points);
+  if(!series) return null;
+  var d = curveDistance(series, targetTone);
+  var score = Math.round(Math.max(0, Math.min(100, 100 - d*260)));
+  return {score:score, distance:d, series:series};
+}
+
+/* 給 Node 測試用（瀏覽器裡沒有 module，這行不會跑） */
+if(typeof module !== "undefined" && module.exports){
+  module.exports = {templatePitch:templatePitch, templateSeries:templateSeries,
+    resamplePoints:resamplePoints, curveDistance:curveDistance,
+    classifyCurve:classifyCurve, scoreForTone:scoreForTone, TONES:TONES, WORD_SETS:WORD_SETS};
+}
+
+/* ================================================================
+   以下開始是瀏覽器畫面與互動（Node 測試時跳過）
+   ================================================================ */
+if(typeof document !== "undefined"){
+(function(){
+
+function $(id){ return document.getElementById(id); }
+function randInt(n){ return Math.floor(Math.random()*n); }
+function pick(arr){ return arr[randInt(arr.length)]; }
+
+/* ---------- Web Audio：正弦波沿音高曲線滑音 ----------
+   音高值 0~1 對應頻率 150~300 Hz（剛好一個八度，用指數對應才符合耳朵感覺）。 */
+var audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    audioCtx = new AC();
+  }
+  if(audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function pitchToFreq(p){ return 150 * Math.pow(2, p); } /* p=0→150Hz, p=1→300Hz */
+
+function playTone(tone, when){
+  var ctx = ensureAudio();
+  if(!ctx) return 0;
+  var dur = (tone===0) ? 0.32 : 0.75;
+  var t0 = ctx.currentTime + (when||0);
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = "sine";
+  /* 把範本曲線取樣成頻率陣列，讓振盪器照著滑 */
+  var n = 48, freqs = new Float32Array(n);
+  for(var i=0;i<n;i++) freqs[i] = pitchToFreq(templatePitch(tone, i/(n-1)));
+  osc.frequency.setValueCurveAtTime(freqs, t0, dur);
+  /* 音量包絡：快速進、尾巴收掉，避免喀噠聲 */
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(0.22, t0+0.04);
+  gain.gain.setValueAtTime(0.22, t0+dur-0.12);
+  gain.gain.linearRampToValueAtTime(0, t0+dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0+dur+0.05);
+  return dur;
+}
+function playPitchValue(p){
+  var ctx = ensureAudio(); if(!ctx) return;
+  var t0 = ctx.currentTime, dur = 0.6;
+  var osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.type="sine"; osc.frequency.setValueAtTime(pitchToFreq(p), t0);
+  gain.gain.setValueAtTime(0,t0);
+  gain.gain.linearRampToValueAtTime(0.22,t0+0.04);
+  gain.gain.setValueAtTime(0.22,t0+dur-0.12);
+  gain.gain.linearRampToValueAtTime(0,t0+dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0+dur+0.05);
+}
+
+/* ---------- 合成音效：鉛筆、印章、答對/答錯 ----------
+   全部用程式即時合成：噪聲（鉛筆沙沙、印章悶響）＋簡單音高（叮、嗡）。 */
+var noiseBuf=null;
+function getNoise(ctx){
+  if(noiseBuf) return noiseBuf;
+  noiseBuf=ctx.createBuffer(1, ctx.sampleRate*0.5, ctx.sampleRate);
+  var d=noiseBuf.getChannelData(0);
+  for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  return noiseBuf;
+}
+function playNoise(dur, filterFreq, vol, type){
+  var ctx=ensureAudio(); if(!ctx) return;
+  var src=ctx.createBufferSource(); src.buffer=getNoise(ctx); src.loop=true;
+  var f=ctx.createBiquadFilter(); f.type=type||"bandpass"; f.frequency.value=filterFreq; f.Q.value=0.8;
+  var g=ctx.createGain(), t0=ctx.currentTime;
+  g.gain.setValueAtTime(vol,t0);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  src.connect(f); f.connect(g); g.connect(ctx.destination);
+  src.start(t0); src.stop(t0+dur+0.02);
+}
+var lastScratch=0;
+function pencilScratch(){ /* 畫線時偶爾沙沙兩聲，不要太吵 */
+  var now=performance.now();
+  if(now-lastScratch<110) return;
+  lastScratch=now;
+  playNoise(0.07, 3200+Math.random()*1800, 0.035);
+}
+function stampThud(){ /* 印章蓋下去的悶響：低音＋一小撮噪聲 */
+  var ctx=ensureAudio(); if(!ctx) return;
+  var t0=ctx.currentTime;
+  var osc=ctx.createOscillator(), g=ctx.createGain();
+  osc.type="sine";
+  osc.frequency.setValueAtTime(120,t0);
+  osc.frequency.exponentialRampToValueAtTime(48,t0+0.16);
+  g.gain.setValueAtTime(0.5,t0);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+0.22);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0+0.25);
+  playNoise(0.09, 700, 0.16, "lowpass");
+}
+function dingGood(){ /* 答對：兩個往上的音，像老師說「好」 */
+  var ctx=ensureAudio(); if(!ctx) return;
+  [660,880].forEach(function(freq,i){
+    var t0=ctx.currentTime+i*0.11;
+    var osc=ctx.createOscillator(), g=ctx.createGain();
+    osc.type="triangle"; osc.frequency.value=freq;
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(0.16,t0+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,t0+0.32);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0+0.35);
+  });
+}
+function buzzBad(){ /* 答錯：短短低低一聲，不刺耳 */
+  var ctx=ensureAudio(); if(!ctx) return;
+  var t0=ctx.currentTime;
+  var osc=ctx.createOscillator(), g=ctx.createGain();
+  osc.type="sine";
+  osc.frequency.setValueAtTime(196,t0);
+  osc.frequency.linearRampToValueAtTime(165,t0+0.22);
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(0.13,t0+0.03);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+0.26);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0+0.3);
+}
+function tickClick(){ playNoise(0.04, 2200, 0.05); }
+
+/* ---------- 本日功課：進程印章 ---------- */
+var homework={};
+function awardStamp(key){
+  if(homework[key]) return;
+  homework[key]=true;
+  var el=$("hw-"+key);
+  if(el){ el.classList.add("got"); stampThud(); }
+  var done=Object.keys(homework).length;
+  if(done===4){
+    setTimeout(function(){
+      dingGood();
+      var title=document.querySelector(".hw-title");
+      if(title) title.textContent="本 日 功 課：四個章蓋滿了，可以交了！Homework done — all four stamps!";
+    },500);
+  }
+}
+
+/* ---------- 字活起來的特效圖（手寫 SVG，不是圖片） ---------- */
+function fxHTML(tone){
+  if(tone===1) return '<svg class="heart" style="right:12%;top:16%" width="34" height="32" viewBox="0 0 34 32">'
+    +'<path d="M17 29 C4 19 2 10 7 5 C11 1 16 4 17 9 C18 4 23 1 27 5 C32 10 30 19 17 29Z" fill="#b3372a" fill-opacity=".85"/></svg>'
+    +'<svg class="heart" style="right:30%;top:8%;animation-delay:.35s" width="20" height="19" viewBox="0 0 34 32">'
+    +'<path d="M17 29 C4 19 2 10 7 5 C11 1 16 4 17 9 C18 4 23 1 27 5 C32 10 30 19 17 29Z" fill="#b3372a" fill-opacity=".6"/></svg>';
+  if(tone===2) return '<svg class="sprout" style="left:50%;top:-6px;margin-left:-24px" width="48" height="52" viewBox="0 0 48 52">'
+    +'<path d="M24 52 Q23 34 24 20" fill="none" stroke="#3f6b4f" stroke-width="4" stroke-linecap="round"/>'
+    +'<path d="M24 24 Q8 22 5 6 Q21 6 24 24Z" fill="#4d8262"/>'
+    +'<path d="M24 20 Q26 4 42 2 Q42 18 24 20Z" fill="#5d9673"/></svg>';
+  if(tone===3) return '<svg class="dust" style="left:8%;bottom:8%" width="70" height="30" viewBox="0 0 70 30">'
+    +'<circle cx="14" cy="20" r="8" fill="#c9b98f"/><circle cx="34" cy="15" r="11" fill="#d8c9a3"/>'
+    +'<circle cx="55" cy="21" r="7" fill="#c9b98f"/></svg>';
+  if(tone===4) return '<svg class="smoke" style="right:16%;top:6%" width="44" height="52" viewBox="0 0 44 52">'
+    +'<circle cx="16" cy="40" r="9" fill="#8d8578" fill-opacity=".75"/><circle cx="28" cy="26" r="12" fill="#a39a8a" fill-opacity=".7"/>'
+    +'<circle cx="18" cy="11" r="9" fill="#b8b0a0" fill-opacity=".65"/></svg>';
+  return "";
+}
+function triggerAlive(gridEl, tone){
+  if(!gridEl) return;
+  gridEl.classList.remove("alive-1","alive-2","alive-3","alive-4");
+  void gridEl.offsetWidth; /* 重新觸發動畫 */
+  gridEl.classList.add("alive-"+tone);
+  setTimeout(function(){ gridEl.classList.remove("alive-"+tone); },2100);
+}
+
+/* ---------- SVG 音高曲線圖 ---------- */
+function curveSVG(tone, w, h){
+  w=w||170; h=h||74;
+  var pad=8, pts=[];
+  for(var i=0;i<=40;i++){
+    var t=i/40;
+    var x=pad+(w-2*pad)*t;
+    var y=pad+(h-2*pad)*(1-templatePitch(tone,t));
+    pts.push(x.toFixed(1)+","+y.toFixed(1));
+  }
+  return '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+TONES[tone].name+'音高曲線">'
+    + '<line x1="'+pad+'" y1="'+(h/2)+'" x2="'+(w-pad)+'" y2="'+(h/2)+'" stroke="#cbbd97" stroke-dasharray="4 4"/>'
+    + '<polyline points="'+pts.join(" ")+'" fill="none" stroke="#b3372a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<circle class="curve-dot" r="6" fill="#2b2620" cx="-20" cy="-20"/>'
+    + '</svg>';
+}
+/* 播放時讓小圓點沿曲線跑，跟聲音同步 */
+function animateDot(svgEl, tone, durSec){
+  if(!svgEl) return;
+  var dot = svgEl.querySelector(".curve-dot");
+  if(!dot) return;
+  var vb = svgEl.viewBox.baseVal, w=vb.width, h=vb.height, pad=8;
+  var start = performance.now();
+  function frame(now){
+    var t = (now-start)/(durSec*1000);
+    if(t>=1){ dot.setAttribute("cx",-20); dot.setAttribute("cy",-20); return; }
+    dot.setAttribute("cx", pad+(w-2*pad)*t);
+    dot.setAttribute("cy", pad+(h-2*pad)*(1-templatePitch(tone,t)));
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* 捲到哪、段落淡入到哪（帶錨點進站或不支援時直接全顯示，不讓人看到空白） */
+if("IntersectionObserver" in window && !location.hash){
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add("shown"); io.unobserve(en.target); }
+    });
+  },{threshold:0.01,rootMargin:"0px 0px 60px 0px"});
+  document.querySelectorAll("section").forEach(function(s){ io.observe(s); });
+}else{
+  document.querySelectorAll("section").forEach(function(s){ s.classList.add("shown"); });
+}
+
+/* ---------- 開場勾子：買還是賣 ----------
+   A/B 隨機分配，玩家先聽、再猜；猜完揭曉，順便把人勾進第一段。 */
+var hookBuyIsA = Math.random()<0.5;
+var hookHeard={A:false,B:false}, hookDone=false;
+function hookPlay(which){
+  tickClick();
+  hookHeard[which]=true;
+  var isBuy = (which==="A")===hookBuyIsA;
+  playTone(isBuy?3:4);
+}
+$("hookA").addEventListener("click",function(){ hookPlay("A"); });
+$("hookB").addEventListener("click",function(){ hookPlay("B"); });
+function hookPick(which){
+  if(hookDone) return;
+  var reveal=$("hookReveal");
+  if(!hookHeard.A || !hookHeard.B){
+    reveal.innerHTML="兩個都聽過再猜，比較公平。<span class='en'>Listen to both first — it's only fair.</span>";
+    return;
+  }
+  hookDone=true;
+  var correct = (which==="A")===hookBuyIsA;
+  var buyLabel = hookBuyIsA?"A":"B", sellLabel = hookBuyIsA?"B":"A";
+  if(correct) dingGood(); else buzzBad();
+  reveal.innerHTML=(correct?"<b>答對了。</b>":"<b>猜錯了，不過沒關係，大部分人第一次都猜錯。</b>")
+    +buyLabel+" 是「買」mǎi（第三聲，先掉下去再爬起來），"+sellLabel+" 是「賣」mài（第四聲，直接往下摔）。"
+    +"只差一個聲調，意思就反過來了——這本練習簿就是在玩這個。往下捲，開始上課。"
+    +"<span class='en'>"+(correct?"Correct. ":"Wrong — but most people miss it the first time. ")
+    +buyLabel+" is 買 mǎi, “buy” (tone 3, dipping); "+sellLabel+" is 賣 mài, “sell” (tone 4, falling). "
+    +"One tone apart, opposite meanings. That's what this workbook plays with. Scroll down, class is starting.</span>";
+}
+$("hookPickA").addEventListener("click",function(){ hookPick("A"); });
+$("hookPickB").addEventListener("click",function(){ hookPick("B"); });
+
+/* ---------- 壹：四聲字卡 ---------- */
+var maSet = WORD_SETS[0];
+var heardTones={};
+function markHeard(tone){
+  heardTones[tone]=true;
+  if([1,2,3,4].every(function(t){ return heardTones[t]; })) awardStamp("listen");
+}
+var toneGrid = $("toneGrid");
+[1,2,3,4].forEach(function(tone){
+  var w = maSet.words[tone-1];
+  var card = document.createElement("div");
+  card.className="tone-card";
+  card.innerHTML =
+      '<div class="tone-name">'+TONES[tone].name+' '+TONES[tone].mark+'</div>'
+    + '<div class="jiugongge" title="點我聽，字會活起來"><span class="char">'+w.char+'</span>'
+    +   '<span class="fx">'+fxHTML(tone)+'</span></div>'
+    + '<div class="pinyin">'+w.py+'</div>'
+    + '<div class="zhuyin">'+w.zhuyin+'</div>'
+    + '<div class="meaning">'+w.word+'<span class="en">'+w.meanEn+'</span></div>'
+    + '<div class="curve-box">'+curveSVG(tone)+'</div>'
+    + '<div class="shape-word">'+TONES[tone].shape+'<br><span class="en">'+TONES[tone].shapeEn+'</span></div>'
+    + '<button class="small">聽聽看</button>'
+    + '<div class="card-note">'+TONES[tone].note+'</div>';
+  function play(){
+    var dur = playTone(tone);
+    animateDot(card.querySelector("svg"), tone, dur||0.75);
+    triggerAlive(card.querySelector(".jiugongge"), tone);
+    markHeard(tone);
+  }
+  card.querySelector(".jiugongge").addEventListener("click", play);
+  card.querySelector("button").addEventListener("click", play);
+  toneGrid.appendChild(card);
+});
+$("playAllMa").addEventListener("click", function(){
+  var cards = toneGrid.children, delay=0;
+  [1,2,3,4].forEach(function(tone, idx){
+    setTimeout(function(){
+      var dur=playTone(tone);
+      animateDot(cards[idx].querySelector("svg"), tone, dur||0.75);
+      triggerAlive(cards[idx].querySelector(".jiugongge"), tone);
+      markHeard(tone);
+    }, delay*1000);
+    delay += 0.95;
+  });
+});
+
+/* 音高拉桿 */
+var slider=$("pitchSlider"), hzLabel=$("pitchHz");
+function updateHz(){
+  var p = slider.value/100;
+  hzLabel.textContent = Math.round(pitchToFreq(p)) + " Hz";
+}
+slider.addEventListener("input", updateHz); updateHz();
+$("pitchPlay").addEventListener("click", function(){ playPitchValue(slider.value/100); });
+
+/* 其他字組表 */
+var table=$("setsTable");
+var head="<tr><th></th>"+[1,2,3,4].map(function(t){
+  return "<th>"+TONES[t].name+" "+TONES[t].mark+"</th>";
+}).join("")+"</tr>";
+var rows = WORD_SETS.slice(1).map(function(set){
+  var cells = set.words.map(function(w,i){
+    return '<td><span class="big" data-tone="'+(i+1)+'" title="點我聽">'+w.char+'</span>'
+      + '<span class="py">'+w.py+'</span>'
+      + '<span class="mean">'+w.mean+'<br>'+w.meanEn+'</span></td>';
+  }).join("");
+  return "<tr><th>"+set.sound+"</th>"+cells+"</tr>";
+}).join("");
+table.innerHTML = head + rows;
+table.addEventListener("click", function(e){
+  var el = e.target.closest("[data-tone]");
+  if(!el) return;
+  playTone(parseInt(el.getAttribute("data-tone"),10));
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+});
+
+/* 內文裡的小播放鈕 */
+document.querySelectorAll("[data-play-tone]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    playTone(parseInt(btn.getAttribute("data-play-tone"),10));
+  });
+});
+
+/* ---------- 肆：小劇場 ----------
+   一句話五個字，逐字上台：對話框跳出字義，媽媽指著馬，
+   馬的耳朵在「罵」的時候垂下來，最後問號冒出來。 */
+var SENTENCE = [
+  {char:"媽", tone:1, py:"mā", mean:"媽媽 mother"},
+  {char:"媽", tone:0, py:"ma", mean:"（輕聲）light tone"},
+  {char:"罵", tone:4, py:"mà", mean:"罵 scold"},
+  {char:"馬", tone:3, py:"mǎ", mean:"馬 horse"},
+  {char:"嗎", tone:0, py:"ma", mean:"嗎？ question word"}
+];
+var sentenceBox=$("sentenceChars");
+SENTENCE.forEach(function(s){
+  var d=document.createElement("div");
+  d.className="schar"; d.textContent=s.char;
+  d.title="點我聽";
+  d.addEventListener("click", function(){
+    playTone(s.tone);
+    d.classList.add("on");
+    setTimeout(function(){ d.classList.remove("on"); }, 500);
+  });
+  sentenceBox.appendChild(d);
+});
+var theaterTimers=[];
+function clearTheater(){
+  theaterTimers.forEach(clearTimeout); theaterTimers=[];
+  $("stage").classList.remove("sad","scolding");
+  $("bubble").classList.remove("show");
+  Array.prototype.forEach.call(sentenceBox.children,function(el){ el.classList.remove("on"); });
+}
+function playSentenceOnly(){
+  clearTheater();
+  var delay=0;
+  SENTENCE.forEach(function(s, idx){
+    theaterTimers.push(setTimeout(function(){
+      playTone(s.tone);
+      var el=sentenceBox.children[idx];
+      el.classList.add("on");
+      setTimeout(function(){ el.classList.remove("on"); }, 480);
+    }, delay*1000));
+    delay += (s.tone===0 ? 0.45 : 0.8);
+  });
+}
+$("playSentence").addEventListener("click", playSentenceOnly);
+
+var THEATER_LINES=[
+  {zh:"「媽」——第一聲，高高平平，媽媽登場。", en:"Mā, tone 1, high and flat. Mom enters."},
+  {zh:"第二個「媽」變輕聲，輕輕帶過，變成「媽媽」。", en:"The second 媽 goes neutral and light: 媽媽, “mom”."},
+  {zh:"「罵」——第四聲往下摔。媽媽的手舉起來了，馬的耳朵垂下來了。", en:"Mà, tone 4, falling hard. Mom points. The horse's ears droop."},
+  {zh:"「馬」——第三聲掉下去再爬起來。被罵的是這位，牠一臉無辜。", en:"Mǎ, tone 3, dipping. This is the one getting scolded. It looks innocent."},
+  {zh:"最後「嗎」輕聲收尾——原來整句是個問句：媽媽罵馬嗎？馬表示：我也不知道。", en:"And 嗎 makes it a question: “Is Mom scolding the horse?” The horse has no idea either."}
+];
+$("playTheater").addEventListener("click", function(){
+  clearTheater();
+  var stage=$("stage"), bubble=$("bubble"), caption=$("stageCaption");
+  var delay=0.35;
+  SENTENCE.forEach(function(s, idx){
+    theaterTimers.push(setTimeout(function(){
+      playTone(s.tone);
+      $("bubbleChar").textContent=s.char;
+      $("bubblePy").textContent=s.py;
+      $("bubbleMean").textContent=s.mean;
+      bubble.classList.add("show");
+      caption.innerHTML=THEATER_LINES[idx].zh+"<span class='en'>"+THEATER_LINES[idx].en+"</span>";
+      var el=sentenceBox.children[idx];
+      el.classList.add("on");
+      if(idx===2){ stage.classList.add("scolding","sad"); }
+      if(idx===4){ /* 問句收尾，馬頭上的問號已經在 sad 狀態顯示 */ }
+    }, delay*1000));
+    delay += (s.tone===0 ? 1.15 : 1.55);
+  });
+  theaterTimers.push(setTimeout(function(){
+    bubble.classList.remove("show");
+    caption.innerHTML="演完了。五個字、四種聲調加輕聲，意思全靠音高形狀分。再按一次「開演」可以重看，"
+      +"或點下面的字一個一個聽。<span class='en'>That's the show: five syllables told apart only by pitch shape. "
+      +"Replay it, or tap each character below.</span>";
+    Array.prototype.forEach.call(sentenceBox.children,function(el){ el.classList.remove("on"); });
+    setTimeout(function(){ stage.classList.remove("sad","scolding"); }, 1600);
+  }, delay*1000+400));
+});
+
+/* 你好變調：照課本 3+3 vs 真人 2+3 */
+$("nihaoBook").addEventListener("click", function(){
+  playTone(3,0); playTone(3,0.85);
+});
+$("nihaoReal").addEventListener("click", function(){
+  playTone(2,0); playTone(3,0.85);
+});
+
+/* ---------- 畫布工具：格線 + 鉛筆一筆畫 ----------
+   玩家的線用鉛筆灰、帶一點抖動的雙線質感；交卷後老師紅筆疊上標準形狀。
+   回傳：points（座標 0~1）、clear()、showTemplate(tone)、refresh() */
+function makeDrawer(canvas){
+  var ctx = canvas.getContext("2d");
+  var points = [];
+  var drawing = false;
+  var templateTone = null;
+
+  function resize(){
+    var rect = canvas.getBoundingClientRect();
+    if(rect.width===0) return;
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width*dpr);
+    canvas.height = Math.round(rect.height*dpr);
+    redraw();
+  }
+  function strokePath(w,h,offsetX,offsetY){
+    /* 用二次曲線把點連順，手指畫起來比較不頓 */
+    ctx.beginPath();
+    var p0=points[0];
+    ctx.moveTo(p0.x*w+offsetX, p0.y*h+offsetY);
+    for(var i=1;i<points.length-1;i++){
+      var mx=(points[i].x+points[i+1].x)/2*w+offsetX;
+      var my=(points[i].y+points[i+1].y)/2*h+offsetY;
+      ctx.quadraticCurveTo(points[i].x*w+offsetX, points[i].y*h+offsetY, mx, my);
+    }
+    var last=points[points.length-1];
+    ctx.lineTo(last.x*w+offsetX, last.y*h+offsetY);
+    ctx.stroke();
+  }
+  function redraw(){
+    var w=canvas.width, h=canvas.height, dpr=window.devicePixelRatio||1;
+    ctx.clearRect(0,0,w,h);
+    /* 格線：高中低三條橫線 + 中間直線 */
+    ctx.strokeStyle="rgba(179,55,42,.30)";
+    ctx.lineWidth=Math.max(1,dpr);
+    ctx.setLineDash([6*dpr,6*dpr]);
+    [0.18,0.5,0.82].forEach(function(f){
+      ctx.beginPath(); ctx.moveTo(0,h*f); ctx.lineTo(w,h*f); ctx.stroke();
+    });
+    ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.stroke();
+    ctx.setLineDash([]);
+    /* 交卷後老師紅筆疊上標準形狀（紅色實線，帶一點手繪抖） */
+    if(templateTone){
+      ctx.strokeStyle="rgba(192,57,43,.92)";
+      ctx.lineWidth=3.4*dpr;
+      ctx.lineCap="round"; ctx.lineJoin="round";
+      ctx.beginPath();
+      for(var i=0;i<=60;i++){
+        var t=i/60;
+        var x=w*(0.06+0.88*t);
+        var y=h*(1-templatePitch(templateTone,t)) + Math.sin(t*22)*1.1*dpr;
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+    /* 玩家的鉛筆線：主線＋一條淡淡的影線，像鉛筆壓過紙的痕跡 */
+    if(points.length>1){
+      ctx.lineCap="round"; ctx.lineJoin="round";
+      ctx.strokeStyle="rgba(74,68,60,.28)";
+      ctx.lineWidth=6.5*dpr;
+      strokePath(w,h,1.2*dpr,1.6*dpr);
+      ctx.strokeStyle="#4a443c";
+      ctx.lineWidth=4.2*dpr;
+      strokePath(w,h,0,0);
+    }else if(points.length===1){
+      ctx.fillStyle="#4a443c";
+      ctx.beginPath();
+      ctx.arc(points[0].x*w, points[0].y*h, 3*dpr, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  function posFromEvent(e){
+    var rect=canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)),
+      y: Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height))
+    };
+  }
+  canvas.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    drawing=true;
+    points=[posFromEvent(e)];
+    redraw();
+  });
+  canvas.addEventListener("pointermove", function(e){
+    if(!drawing) return;
+    e.preventDefault();
+    var p=posFromEvent(e);
+    var last=points[points.length-1];
+    /* 移動太小就不要塞點，線才順、評分也穩 */
+    if(Math.abs(p.x-last.x)+Math.abs(p.y-last.y) < 0.004) return;
+    points.push(p);
+    pencilScratch();
+    redraw();
+  });
+  function endDraw(){ if(drawing){ drawing=false; redraw(); } }
+  canvas.addEventListener("pointerup", endDraw);
+  canvas.addEventListener("pointercancel", endDraw);
+  window.addEventListener("resize", resize);
+  resize();
+
+  return {
+    getPoints:function(){ return points; },
+    clear:function(){ points=[]; templateTone=null; redraw(); },
+    showTemplate:function(tone){ templateTone=tone; redraw(); },
+    refresh:resize
+  };
+}
+
+/* 畫圖回饋文案：依「最像哪個聲調」跟「分數」給一句話，老師口吻 */
+function drawFeedbackText(target, result, scored){
+  var t=TONES[target];
+  if(scored.score>=85)
+    return {cls:"good", zh:"畫得很準，就是這個形狀。"+t.name+"："+t.shape+"。",
+            en:"That's the shape. "+t.shapeEn+".",
+            teacher:"老師：好，這題過關。"};
+  if(result.tone===target)
+    return {cls:"good", zh:"方向對了，是"+t.name+"沒錯，再畫得誇張一點會更清楚（"+t.shape+"）。",
+            en:"Right direction — exaggerate it a bit and it'll be unmistakable.",
+            teacher:"老師：方向對，膽子再大一點。"};
+  return {cls:"bad",
+    zh:"你畫的比較像"+TONES[result.tone].name+"（"+TONES[result.tone].shape+"）。"+t.name+"要的是："+t.shape+"。紅筆那條是標準形狀，對照看看。",
+    en:"Yours looks more like tone "+result.tone+" ("+TONES[result.tone].shapeEn+"). The red-pen line is the target shape.",
+    teacher:"老師：看紅筆那條，再試一次。"};
+}
+
+/* ---------- 貳：畫給我看 ---------- */
+var drawTarget=1, drawWins=0, drawTries=0, drawStreak=0, drawAnswered=false;
+var drawer = makeDrawer($("drawCanvas"));
+
+var chipsBox=$("drawChips");
+[1,2,3,4].forEach(function(tone){
+  var b=document.createElement("button");
+  b.className="chip"; b.textContent=TONES[tone].name+" "+TONES[tone].mark;
+  b.setAttribute("data-tone",tone);
+  b.addEventListener("click", function(){ tickClick(); setDrawTarget(tone); });
+  chipsBox.appendChild(b);
+});
+function setDrawTarget(tone){
+  drawTarget=tone; drawAnswered=false;
+  drawer.clear();
+  $("drawFeedback").textContent=""; $("drawFeedback").className="feedback";
+  $("drawStage").classList.remove("show");
+  $("drawNext").classList.add("hidden");
+  $("drawCheck").disabled=false;
+  var w=maSet.words[tone-1];
+  $("drawPrompt").innerHTML="請畫出 <b>"+TONES[tone].name+"</b> 的音高路線，像「"+w.char+"」"+w.py+"（"+w.word+"）那樣。"
+    +'<span class="en"> Draw tone '+tone+', like '+w.py+' ('+w.meanEn+').</span>';
+  chipsBox.querySelectorAll(".chip").forEach(function(c){
+    c.classList.toggle("sel", parseInt(c.getAttribute("data-tone"),10)===tone);
+  });
+}
+$("drawClear").addEventListener("click", function(){
+  drawer.clear();
+  if(!drawAnswered){ $("drawFeedback").textContent=""; }
+});
+$("drawHear").addEventListener("click", function(){ playTone(drawTarget); });
+$("drawCheck").addEventListener("click", function(){
+  var pts=drawer.getPoints();
+  var result=classifyCurve(pts);
+  var fb=$("drawFeedback");
+  if(!result){
+    fb.className="feedback bad";
+    fb.innerHTML="線太短了，從左邊畫到右邊，一筆畫完再交卷。<span class='en'>Too short — draw one stroke from left to right.</span>";
+    return;
+  }
+  var scored=scoreForTone(pts, drawTarget);
+  drawAnswered=true; drawTries++;
+  var pass = (result.tone===drawTarget && scored.score>=60);
+  if(pass){ drawWins++; drawStreak++; } else { drawStreak=0; }
+  $("drawWins").textContent=drawWins;
+  $("drawTries").textContent=drawTries;
+  $("drawStreak").textContent=drawStreak;
+  drawer.showTemplate(drawTarget);
+  var msg=drawFeedbackText(drawTarget, result, scored);
+  fb.className="feedback "+msg.cls;
+  fb.innerHTML="得分 <b>"+scored.score+"</b> 分。"+msg.zh
+    +" <span class='teacher'>"+msg.teacher+"</span>"
+    +"<span class='en'>"+msg.en+"</span>";
+  playTone(drawTarget);
+  if(pass){
+    dingGood();
+    /* 畫對了，字活起來 */
+    var w=maSet.words[drawTarget-1];
+    $("drawStageChar").textContent=w.char;
+    $("drawStageFx").innerHTML=fxHTML(drawTarget);
+    $("drawStageWord").innerHTML=TONES[drawTarget].alive
+      +"<span class='en'>"+TONES[drawTarget].aliveEn+"</span>";
+    $("drawStage").classList.add("show");
+    triggerAlive($("drawStageGrid"), drawTarget);
+    if(drawWins>=3) awardStamp("draw");
+  }else{
+    buzzBad();
+    $("drawStage").classList.remove("show");
+  }
+  $("drawCheck").disabled=true;
+  $("drawNext").classList.remove("hidden");
+});
+$("drawNext").addEventListener("click", function(){
+  var next; do{ next=1+randInt(4); }while(next===drawTarget);
+  setDrawTarget(next);
+});
+setDrawTarget(1+randInt(4));
+
+/* ---------- 參：聽音辨調 ---------- */
+var listenSet=null, listenTone=1, listenWins=0, listenTries=0,
+    listenStreak=0, listenBest=0, listenAnswered=false, listenPlayed=false;
+
+function newListenQuestion(){
+  listenSet=pick(WORD_SETS);
+  listenTone=1+randInt(4);
+  listenAnswered=false; listenPlayed=false;
+  $("listenPrompt").innerHTML="這一題的聲音是「"+listenSet.sound+"」，聽聽看是第幾聲？"
+    +'<span class="en"> This one is “'+listenSet.sound+'”. Which tone is it?</span>';
+  $("listenFeedback").textContent=""; $("listenFeedback").className="feedback";
+  $("listenNext").classList.add("hidden");
+  $("listenPlay").textContent="播放聲音";
+  var box=$("listenOptions"); box.innerHTML="";
+  listenSet.words.forEach(function(w,i){
+    var tone=i+1;
+    var b=document.createElement("button");
+    b.className="opt";
+    b.innerHTML='<span class="big">'+w.char+'</span><span class="py">'+w.py+'</span>';
+    b.addEventListener("click", function(){ answerListen(tone,b); });
+    box.appendChild(b);
+  });
+}
+function answerListen(tone, btn){
+  if(listenAnswered) return;
+  if(!listenPlayed){
+    var fb0=$("listenFeedback");
+    fb0.className="feedback bad";
+    fb0.innerHTML="先按「播放聲音」聽一次再猜，聽寫測驗不能偷看答案。<span class='en'>Play the sound first, then guess.</span>";
+    return;
+  }
+  listenAnswered=true; listenTries++;
+  var correct = (tone===listenTone);
+  var w=listenSet.words[listenTone-1];
+  var opts=$("listenOptions").children;
+  opts[listenTone-1].classList.add("correct"); /* 老師紅筆圈起來 */
+  if(!correct) btn.classList.add("wrong");
+  if(correct){ listenWins++; listenStreak++; dingGood(); }
+  else { listenStreak=0; buzzBad(); }
+  listenBest=Math.max(listenBest,listenStreak);
+  $("listenWins").textContent=listenWins;
+  $("listenTries").textContent=listenTries;
+  $("listenStreak").textContent=listenStreak;
+  $("listenBest").textContent=listenBest;
+  var fb=$("listenFeedback");
+  fb.className="feedback "+(correct?"good":"bad");
+  fb.innerHTML=(correct?"答對了！紅筆圈起來。":"不對喔，紅筆圈的是正確答案。")
+    +"這是"+TONES[listenTone].name+"「"+w.char+"」"+w.py+"，意思是"+w.mean+"。"+TONES[listenTone].desc
+    +"<span class='en'>"+(correct?"Correct — circled in red pen. ":"Not quite — the red circle marks the answer. ")
+    +"Tone "+listenTone+": "+w.py+", “"+w.meanEn+"”. "+TONES[listenTone].descEn+"</span>";
+  $("listenNext").classList.remove("hidden");
+  if(listenWins>=3) awardStamp("guess");
+}
+$("listenPlay").addEventListener("click", function(){
+  playTone(listenTone);
+  listenPlayed=true;
+  $("listenPlay").textContent="再聽一次";
+});
+$("listenNext").addEventListener("click", newListenQuestion);
+newListenQuestion();
+
+/* ---------- 伍：六十秒挑戰賽 ---------- */
+var chDrawer=null;
+var ch = {playing:false, score:0, streak:0, asked:0, correct:0,
+          timeLeft:60, timer:null, type:"listen", set:null, tone:1,
+          answered:false, played:false};
+
+/* 最佳紀錄存在瀏覽器裡，重玩有個目標追（存不了也沒關係） */
+var bestScore=0;
+try{ bestScore=parseInt(localStorage.getItem("tonePlaygroundBest")||"0",10)||0; }catch(err){}
+function bestLineText(){
+  return bestScore>0
+    ? "你之前的最佳紀錄："+bestScore+" 分。甲上要 900 分，破紀錄或拿甲上，選一個。"
+    : "第一次考？甲上要 900 分，先拿個甲也不丟臉。";
+}
+$("bestLineStart").textContent=bestLineText();
+
+function chUpdateBar(){
+  $("chScore").textContent=ch.score;
+  $("chStreak").textContent=ch.streak;
+  $("chTime").textContent=Math.ceil(ch.timeLeft);
+  var fill=$("chTimerFill");
+  fill.style.width=(ch.timeLeft/60*100)+"%";
+  fill.classList.toggle("low", ch.timeLeft<=10);
+}
+function chStart(){
+  tickClick();
+  ch.playing=true; ch.score=0; ch.streak=0; ch.asked=0; ch.correct=0; ch.timeLeft=60;
+  $("challengeStart").classList.add("hidden");
+  $("challengeEnd").classList.add("hidden");
+  $("challengePlay").classList.remove("hidden");
+  if(!chDrawer) chDrawer=makeDrawer($("chCanvas"));
+  chDrawer.refresh();
+  chUpdateBar();
+  clearInterval(ch.timer);
+  ch.timer=setInterval(function(){
+    ch.timeLeft-=0.25;
+    if(ch.timeLeft<=0){ ch.timeLeft=0; chUpdateBar(); chEnd(); return; }
+    chUpdateBar();
+  },250);
+  chNextQuestion();
+}
+function chNextQuestion(){
+  if(!ch.playing) return;
+  ch.answered=false; ch.played=false;
+  ch.tone=1+randInt(4);
+  /* 大約四成畫圖題、六成聽音題，畫圖比較花時間 */
+  ch.type = (Math.random()<0.4) ? "draw" : "listen";
+  $("chFeedback").textContent=""; $("chFeedback").className="feedback";
+  $("chNext").classList.add("hidden");
+  if(ch.type==="listen"){
+    ch.set=pick(WORD_SETS);
+    $("chDraw").classList.add("hidden");
+    $("chListen").classList.remove("hidden");
+    $("chPrompt").innerHTML="聽音猜字：「"+ch.set.sound+"」是第幾聲？"
+      +'<span class="en"> Listen: which tone is this “'+ch.set.sound+'”?</span>';
+    $("chPlay").textContent="播放聲音";
+    var box=$("chOptions"); box.innerHTML="";
+    ch.set.words.forEach(function(w,i){
+      var tone=i+1;
+      var b=document.createElement("button");
+      b.className="opt";
+      b.innerHTML='<span class="big">'+w.char+'</span><span class="py">'+w.py+'</span>';
+      b.addEventListener("click", function(){ chAnswerListen(tone,b); });
+      box.appendChild(b);
+    });
+  }else{
+    $("chListen").classList.add("hidden");
+    $("chDraw").classList.remove("hidden");
+    chDrawer.clear(); chDrawer.refresh();
+    var w=maSet.words[ch.tone-1];
+    $("chPrompt").innerHTML="畫出 <b>"+TONES[ch.tone].name+"</b>，像「"+w.char+"」"+w.py+" 那樣。"
+      +'<span class="en"> Draw tone '+ch.tone+', like '+w.py+'.</span>';
+    $("chDrawCheck").disabled=false;
+  }
+}
+function chAward(points, ok){
+  ch.asked++;
+  if(ok){ ch.correct++; ch.streak++; }
+  else ch.streak=0;
+  ch.score+=points;
+  chUpdateBar();
+  $("chNext").classList.remove("hidden");
+}
+function chAnswerListen(tone, btn){
+  if(!ch.playing || ch.answered) return;
+  var fb=$("chFeedback");
+  if(!ch.played){
+    fb.className="feedback bad";
+    fb.innerHTML="先播放聲音再猜。<span class='en'>Play the sound first.</span>";
+    return;
+  }
+  ch.answered=true;
+  var correct=(tone===ch.tone);
+  var w=ch.set.words[ch.tone-1];
+  $("chOptions").children[ch.tone-1].classList.add("correct");
+  if(!correct) btn.classList.add("wrong");
+  var points = correct ? 100 + ch.streak*20 : 0;
+  if(correct) dingGood(); else buzzBad();
+  fb.className="feedback "+(correct?"good":"bad");
+  fb.innerHTML=(correct?"答對，+"+points+" 分！":"不對。")
+    +"這是"+TONES[ch.tone].name+"「"+w.char+"」"+w.py+"（"+w.mean+"）。"
+    +"<span class='en'>"+(correct?"Correct, +"+points+"! ":"Nope. ")
+    +"Tone "+ch.tone+": "+w.py+", “"+w.meanEn+"”.</span>";
+  chAward(points, correct);
+}
+$("chPlay").addEventListener("click", function(){
+  if(!ch.playing) return;
+  playTone(ch.tone); ch.played=true;
+  $("chPlay").textContent="再聽一次";
+});
+$("chDrawClear").addEventListener("click", function(){ if(chDrawer) chDrawer.clear(); });
+$("chDrawCheck").addEventListener("click", function(){
+  if(!ch.playing || ch.answered || !chDrawer) return;
+  var pts=chDrawer.getPoints();
+  var result=classifyCurve(pts);
+  var fb=$("chFeedback");
+  if(!result){
+    fb.className="feedback bad";
+    fb.innerHTML="線太短，從左畫到右再交卷。<span class='en'>Too short — draw left to right.</span>";
+    return;
+  }
+  ch.answered=true;
+  var scored=scoreForTone(pts, ch.tone);
+  var pass=(result.tone===ch.tone && scored.score>=60);
+  var points = pass ? scored.score + ch.streak*20 : Math.round(scored.score/4);
+  chDrawer.showTemplate(ch.tone);
+  var msg=drawFeedbackText(ch.tone, result, scored);
+  if(pass) dingGood(); else buzzBad();
+  fb.className="feedback "+msg.cls;
+  fb.innerHTML="得分 "+scored.score+"，+"+points+" 分。"+msg.zh
+    +"<span class='en'>"+msg.en+"</span>";
+  playTone(ch.tone);
+  $("chDrawCheck").disabled=true;
+  chAward(points, pass);
+});
+$("chNext").addEventListener("click", chNextQuestion);
+function chEnd(){
+  ch.playing=false;
+  clearInterval(ch.timer);
+  $("challengePlay").classList.add("hidden");
+  $("challengeEnd").classList.remove("hidden");
+  var grade, comment, commentEn, teacher;
+  if(ch.score>=900){ grade="甲上"; teacher="老師：耳朵跟手都跟上了，甲上！";
+    comment="聲調的形狀你已經抓到了，可以去教同學了。"; commentEn="Ears and hand both got it — you can teach this now."; }
+  else if(ch.score>=600){ grade="甲"; teacher="老師：很穩，差一點點就甲上了。";
+    comment="只差 "+(900-ch.score)+" 分就甲上，再考一次？"; commentEn="Solid. "+(900-ch.score)+" points short of the top grade — one more try?"; }
+  else if(ch.score>=350){ grade="乙"; teacher="老師：形狀大概抓到了，再練一輪。";
+    comment="再玩一輪會更快，連對加分是關鍵。"; commentEn="You've got the idea. Streaks are where the points are."; }
+  else { grade="丙"; teacher="老師：沒關係，回去聽聽四聲再來。";
+    comment="回去點點字卡、畫畫看，耳朵熱身完再挑戰。"; commentEn="No worries. Warm up your ears on the character cards, then retry."; }
+  var gradeEl=$("chGrade");
+  gradeEl.textContent=grade;
+  $("teacherComment").textContent=teacher;
+  $("chSummary").textContent="總分 "+ch.score+" 分，答對 "+ch.correct+" / "+ch.asked+" 題。"+comment;
+  $("chSummaryEn").textContent="Score "+ch.score+", "+ch.correct+" of "+ch.asked+" correct. "+commentEn;
+  /* 破紀錄就更新，給重玩一個理由 */
+  var isRecord = ch.score>bestScore;
+  if(isRecord){
+    bestScore=ch.score;
+    try{ localStorage.setItem("tonePlaygroundBest", String(bestScore)); }catch(err){}
+  }
+  $("bestLineEnd").textContent = isRecord
+    ? "新紀錄！之前的最佳被你打破了。"+(ch.score>=900?"甲上到手，下次挑戰破自己的紀錄。":"下次目標：甲上 900 分。")
+    : "最佳紀錄還是 "+bestScore+" 分，差 "+(bestScore-ch.score+1)+" 分就破了。";
+  $("bestLineStart").textContent=bestLineText();
+  /* 蓋章：印章砸下來，墨點飛濺 */
+  gradeEl.classList.remove("slam"); void gradeEl.offsetWidth;
+  gradeEl.classList.add("slam");
+  stampThud();
+  var wrap=$("stampWrap");
+  wrap.querySelectorAll(".ink-dot").forEach(function(d){ d.remove(); });
+  for(var i=0;i<14;i++){
+    var dot=document.createElement("span");
+    dot.className="ink-dot fly";
+    var angle=Math.random()*Math.PI*2, dist=60+Math.random()*90;
+    dot.style.left=(50+Math.random()*40-20)+"%";
+    dot.style.top=(50+Math.random()*40-20)+"%";
+    dot.style.setProperty("--dx", Math.cos(angle)*dist+"px");
+    dot.style.setProperty("--dy", Math.sin(angle)*dist*0.7+"px");
+    dot.style.width=dot.style.height=(3+Math.random()*5)+"px";
+    wrap.appendChild(dot);
+  }
+  awardStamp("challenge");
+}
+$("challengeGo").addEventListener("click", chStart);
+$("challengeAgain").addEventListener("click", chStart);
+
+})();
+}
+</script>
+</body>
+</html>
